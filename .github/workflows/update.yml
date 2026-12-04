@@ -1,0 +1,49 @@
+name: Update cask
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the cask at the latest Wu release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/dstrml/wu/releases/latest)
+          version=$(jq -r '.tag_name | ltrimstr("v")' <<<"$release")
+
+          checksum() {
+            local digest
+            digest=$(jq -r --arg name "$1" '.assets[] | select(.name == $name) | .digest // empty' <<<"$release")
+            if [ -n "$digest" ]; then
+              echo "${digest#sha256:}"
+            else
+              curl -fsSL "https://github.com/dstrml/wu/releases/download/v${version}/$1" | sha256sum | cut -d' ' -f1
+            fi
+          }
+          arm=$(checksum Wu-aarch64.dmg)
+          intel=$(checksum Wu-x86_64.dmg)
+          for value in "$arm" "$intel"; do
+            [[ "$value" =~ ^[0-9a-f]{64}$ ]] || { echo "Bad checksum: $value"; exit 1; }
+          done
+
+          sed -i -E \
+            -e "s/^(  version \")[^\"]+(\")/\1${version}\2/" \
+            -e "s/(sha256 arm: +\")[0-9a-f]+(\")/\1${arm}\2/" \
+            -e "s/(intel: +\")[0-9a-f]+(\")/\1${intel}\2/" \
+            Casks/wu.rb
+
+          if git diff --quiet; then
+            echo "Already at ${version}"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update Wu to ${version}"
+          git push
