@@ -1,9 +1,9 @@
 cask "wu" do
   arch arm: "aarch64", intel: "x86_64"
 
-  version "1.6.0"
-  sha256 arm:   "8d3526fe14771948986745a0b7090f96b0aaa22c9baa5a151c18eb606ca8a58f",
-         intel: "bc75e6b479fec9b954133485bf96885e946e4d874fd666ac8a872b5c1664e5cf"
+  version "1.7.0"
+  sha256 arm:   "c690f35d8c9275ae7485f4e8a9ccc2003e7d6bd49c8a80543943b54120614c85",
+         intel: "afb68f312b9d9684bace5b6f5f17ac81531a98a038b7486bc2dbb46adb5ec112"
 
   url "https://github.com/dstrml/wu/releases/download/v#{version}/Wu-#{arch}.dmg"
   name "Wu"
